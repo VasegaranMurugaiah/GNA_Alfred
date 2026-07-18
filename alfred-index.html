@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Alfred — Keeper of Slow Time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canopy-dark:#F4F1E4;
+    --canopy-green:#E5DFC4;
+    --amber:#5F7A45;
+    --amber-soft:#7C6B4E;
+    --bark:#3F4A2E;
+    --parchment:#332B1D;
+    --sage:#B4924F;
+    --shadow-soft: 0 12px 40px rgba(0,0,0,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--canopy-dark);
+    color:var(--parchment);
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .display{font-family:'Fraunces',serif;}
+
+  #app{
+    position:relative;
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    max-width:520px;
+    margin:0 auto;
+    overflow:hidden;
+    background:var(--canopy-dark);
+  }
+
+  /* drifting shell-shadow ambient layer */
+  .leaf-drift{
+    position:absolute; inset:0;
+    pointer-events:none;
+    background:
+      radial-gradient(ellipse 380px 260px at 15% 20%, rgba(95,122,69,0.10), transparent 60%),
+      radial-gradient(ellipse 320px 220px at 85% 75%, rgba(95,122,69,0.08), transparent 60%);
+    animation: driftMove 18s ease-in-out infinite alternate;
+    z-index:1;
+  }
+  @keyframes driftMove{
+    0%{ transform: translate(0,0); }
+    100%{ transform: translate(-3%, 2%); }
+  }
+
+  .screen{
+    position:absolute; inset:0;
+    display:none;
+    flex-direction:column;
+    z-index:2;
+  }
+  .screen.active{display:flex;}
+
+  /* ---------- HOME ---------- */
+  #screen-home{
+    justify-content:flex-end;
+    text-align:center;
+  }
+  .home-bg{
+    position:absolute; inset:0;
+  }
+  .home-bg img{
+    width:100%; height:100%;
+    object-fit:cover;
+  }
+  .home-bg .placeholder-photo{
+    width:100%; height:100%;
+    border-radius:0;
+    border:none;
+  }
+  .placeholder-photo{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px;
+    color:var(--amber-soft);
+    font-size:12px;
+    text-align:center;
+    padding:16px;
+    border:2px dashed var(--amber);
+    background:repeating-linear-gradient(135deg, rgba(95,122,69,0.06) 0 10px, transparent 10px 20px);
+  }
+  .placeholder-photo svg{width:44px;height:44px;opacity:0.8;}
+
+  #screen-home::before{
+    content:"";
+    position:absolute; inset:0;
+    background: linear-gradient(180deg, rgba(244,241,228,0) 0%, rgba(244,241,228,0.1) 65%, var(--canopy-dark) 96%);
+    z-index:1;
+  }
+  .home-content{
+    position:relative; z-index:2;
+    padding: 0 32px 56px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-bottom:10px;
+    font-weight:600;
+  }
+  .home-sub{
+    font-size:14px;
+    color:var(--amber-soft);
+    margin-bottom:10px;
+    font-style:italic;
+  }
+  .home-title{
+    font-size:40px;
+    font-weight:700;
+    line-height:1.05;
+    margin-bottom:28px;
+    color:var(--parchment);
+  }
+  .btn{
+    appearance:none; border:none;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    padding:16px 34px;
+    border-radius:100px;
+    background:var(--amber);
+    color:var(--canopy-dark);
+    cursor:pointer;
+    box-shadow: 0 8px 24px rgba(95,122,69,0.35);
+    transition: transform 0.08s ease, box-shadow 0.15s ease;
+  }
+  .btn:active{ transform:scale(0.96); }
+  .btn-large{
+    font-size:18px;
+    padding:19px 44px;
+  }
+  #screen-home .btn{
+    font-weight:700;
+  }
+  .credit{
+    margin-top:16px;
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+  }
+  .credit-label{
+    font-size:11px;
+    font-weight:400;
+    letter-spacing:0.06em;
+    color:var(--amber-soft);
+    opacity:0.8;
+  }
+  .credit-name{
+    font-size:11px;
+    font-weight:400;
+    letter-spacing:0.03em;
+    color:var(--parchment);
+  }
+  .btn-outline{
+    background:transparent;
+    border:1.5px solid var(--amber-soft);
+    color:var(--amber-soft);
+    box-shadow:none;
+  }
+
+  /* ---------- STORY ---------- */
+  #screen-story{ justify-content:space-between; }
+  .story-slideshow{
+    position:relative;
+    flex:1;
+    margin: 18px 18px 0;
+    border-radius:20px;
+    overflow:hidden;
+    background:var(--canopy-green);
+    border:1px solid rgba(95,122,69,0.25);
+  }
+  .slide{
+    position:absolute; inset:0;
+    opacity:0;
+    transition: opacity 1s ease;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .slide.active{ opacity:1; }
+  .slide img{ width:100%; height:100%; object-fit:cover; }
+  .slide .placeholder-photo{ width:100%; height:100%; border-radius:0; border:none; }
+
+  .story-panel{ padding:20px 24px 30px; }
+  .story-caption{
+    font-family:'Fraunces',serif;
+    font-size:17px;
+    line-height:1.4;
+    color:var(--amber-soft);
+    margin-bottom:16px;
+    min-height:24px;
+    font-style:italic;
+  }
+  /* subtitle overlay on the slideshow */
+  .subtitle-overlay{
+    position:absolute;
+    left:12px; right:12px; bottom:14px;
+    z-index:3;
+    display:flex;
+    justify-content:center;
+    pointer-events:none;
+  }
+  .subtitle-overlay.hidden{ display:none; }
+  .subtitle-box{
+    background:rgba(30,26,17,0.72);
+    color:#F8F5EA;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    line-height:1.4;
+    text-align:center;
+    padding:9px 14px;
+    border-radius:10px;
+    max-width:100%;
+  }
+  .audio-bar{ display:flex; align-items:center; justify-content:center; gap:18px; margin-bottom:14px; }
+  .play-toggle{
+    width:52px; height:52px; border-radius:50%;
+    background:var(--amber); border:none; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--canopy-dark);
+    transition: transform 0.08s ease;
+  }
+  .play-toggle:active{ transform:scale(0.92); }
+  .play-toggle svg.hidden{ display:none; }
+  .cc-toggle{
+    width:40px; height:40px; border-radius:50%;
+    background:transparent;
+    border:1.5px solid var(--amber-soft);
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--amber-soft);
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:11px;
+    letter-spacing:0.02em;
+    transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .cc-toggle:active{ transform:scale(0.92); }
+  .cc-toggle.on{ background:var(--amber-soft); color:var(--canopy-dark); }
+  .seek-bar{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:4px;
+    border-radius:4px;
+    background:rgba(51,43,29,0.15);
+    outline:none;
+    cursor:pointer;
+  }
+  .seek-bar::-webkit-slider-runnable-track{
+    height:4px; border-radius:4px;
+    background: linear-gradient(to right, var(--amber) var(--seek-pct,0%), rgba(51,43,29,0.15) var(--seek-pct,0%));
+  }
+  .seek-bar::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:14px; height:14px; border-radius:50%;
+    background:var(--amber);
+    margin-top:-5px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.3);
+  }
+  .seek-bar::-moz-range-track{
+    height:4px; border-radius:4px;
+    background:rgba(51,43,29,0.15);
+  }
+  .seek-bar::-moz-range-progress{
+    height:4px; border-radius:4px;
+    background:var(--amber);
+  }
+  .seek-bar::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%;
+    background:var(--amber); border:none;
+  }
+
+  /* ---------- QUIZ ---------- */
+  #screen-quiz{ padding:26px 22px; justify-content:flex-start; overflow-y:auto; text-align:center; }
+  .quiz-title{
+    font-family:'Fraunces',serif;
+    font-size:34px; font-weight:700;
+    color:var(--parchment);
+    margin-bottom:8px;
+  }
+  .quiz-eyebrow{ font-size:12px; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); font-weight:600; margin-bottom:16px;}
+  .quiz-question{
+    font-family:'Fraunces',serif;
+    font-size:24px; font-weight:600; line-height:1.25;
+    margin-bottom:22px;
+    color:var(--parchment);
+  }
+  .wordsearch-grid{
+    display:grid;
+    gap:5px;
+    margin: 0 auto 18px;
+    user-select:none;
+    width:100%;
+    max-width:440px;
+  }
+  .ws-cell{
+    aspect-ratio:1;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--canopy-green);
+    border:2px solid rgba(95,122,69,0.45);
+    border-radius:8px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:18px;
+    color:var(--amber-soft);
+    cursor:pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ws-cell.selecting{ background:rgba(95,122,69,0.3); color:var(--canopy-dark); }
+  .ws-cell.correct{ background:var(--sage); color:var(--canopy-dark); border-color:var(--sage); }
+  .quiz-hint{ text-align:center; font-size:12px; color:rgba(51,43,29,0.45); margin-bottom:6px; }
+  .hint-btn{
+    margin: 6px auto 12px;
+    display:block;
+    padding:12px 30px;
+    font-size:13px;
+  }
+  .hint-text{
+    text-align:center;
+    font-size:14px;
+    color:var(--amber);
+    font-weight:600;
+    letter-spacing:0.04em;
+  }
+
+  /* ---------- RESULT ---------- */
+  #screen-result{ align-items:center; justify-content:center; text-align:center; padding:32px; }
+  .result-title{ font-family:'Fraunces',serif; font-size:26px; font-weight:600; margin-bottom:12px; }
+  .result-msg{ font-size:14px; color:var(--amber-soft); line-height:1.6; max-width:320px; margin-bottom:30px; }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="leaf-drift"></div>
+
+  <!-- ================= HOME SCREEN ================= -->
+  <section id="screen-home" class="screen active">
+    <div class="home-bg">
+      <img src="images/hero-alfred.jpg" alt="Alfred the Impressed Tortoise"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      <div class="placeholder-photo" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8 15c1.5 1.2 6.5 1.2 8 0"/></svg>
+        <span>Add hero-alfred.jpg<br>to /images</span>
+      </div>
+    </div>
+    <div class="home-content">
+      <div class="home-sub"></div>
+      <div class="home-title display">KEEPER OF<br>SLOW TIME</div>
+      <button class="btn btn-large" onclick="goToStory()">MEET ALFRED</button>
+      <div class="credit">
+        <span class="credit-label">CREATED BY</span>
+        <span class="credit-name">VASEGARAN MURUGAIAH</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STORY SCREEN ================= -->
+  <section id="screen-story" class="screen">
+    <div class="story-slideshow" id="slideshow">
+      <div class="subtitle-overlay" id="subtitleOverlay"><div class="subtitle-box" id="subtitleBox"></div></div>
+    </div>
+    <div class="story-panel">
+      <div class="story-caption" id="storyCaption">Play to begin</div>
+      <div class="audio-bar">
+        <button class="play-toggle" id="playBtn" onclick="toggleAudio()">
+          <svg id="iconPlay" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="iconPause" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button class="cc-toggle on" id="ccBtn" onclick="toggleSubtitles()">CC</button>
+      </div>
+      <input type="range" class="seek-bar" id="seekBar" min="0" max="100" value="0" step="0.1">
+    </div>
+    <audio id="narrationAudio" src="audio/alfred-narration.mp3" preload="auto"></audio>
+  </section>
+
+  <!-- ================= QUIZ SCREEN ================= -->
+  <section id="screen-quiz" class="screen">
+    <div class="quiz-title display">WORD SEARCH</div>
+    <div class="quiz-eyebrow">Find the answer</div>
+    <div class="quiz-question" id="quizQuestion">Loading question…</div>
+    <div class="quiz-hint">Tap the first and the last letter of the answer</div>
+    <div class="wordsearch-grid" id="wsGrid"></div>
+    <button class="btn btn-outline hint-btn" onclick="toggleHint()" id="hintBtn">Hint</button>
+    <div class="hint-text hidden" id="hintText"></div>
+  </section>
+
+  <!-- ================= RESULT SCREEN ================= -->
+  <section id="screen-result" class="screen">
+    <div class="result-title display">CONGRATULATIONS!!</div>
+    <div class="result-msg">
+      Every story brings us closer to understanding the natural world.
+      Thank you for taking the time to learn about Alfred
+      and what his slow, steady life teaches us about the forest.
+    </div>
+    <button class="btn btn-outline btn-large" onclick="restart()">HOME</button>
+  </section>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+// Placeholder image list — swap these paths once real photos are uploaded.
+// Add/remove entries freely; the slideshow adapts to however many you give it.
+const STORY_PHOTOS = [
+  "images/alfred-1.jpg",
+  "images/alfred-2.jpg",
+  "images/alfred-3.jpg",
+  "images/alfred-4.jpg"
+];
+
+const NARRATION_FALLBACK_SECONDS = 63; // matches alfred-narration.mp3 runtime (62.76s)
+
+// Subtitle cues: [start time in seconds, line of text].
+// These are anchored to the real pauses detected in alfred-narration.mp3
+// (via ffmpeg silence detection at each comma/period), not a flat
+// words-per-second guess — so they should track the actual recording
+// far more closely than the first draft. Nudge a line by a few tenths
+// of a second only if you spot one still drifting during playback.
+const SUBTITLE_CUES = [
+  [0,     "This is Alfred, an Impressed Tortoise —"],
+  [1.94,  "a rare species native to the cool montane forests of Southeast Asia."],
+  [8.10,  "Here at Genting Nature Adventures, every Impressed Tortoise we encounter"],
+  [12.41, "is affectionately named Alfred."],
+  [14.55, "In April 2025, our team found Alfred resting along the Awana Trail"],
+  [20.02, "after a rainy night."],
+  [21.90, "Since this species is rarely seen in the wild,"],
+  [24.73, "we took the opportunity to observe him and learn more about his behaviour."],
+  [29.18, "One of the biggest surprises was his diet."],
+  [32.03, "Although many sources suggest that Impressed Tortoises eat mushrooms,"],
+  [36.17, "Alfred refused every type we offered for several days."],
+  [39.74, "Despite not eating, he remained active and healthy."],
+  [43.10, "Everything changed when we found a wild mushroom from the forest"],
+  [46.35, "that Alfred appeared to eat."],
+  [48.22, "The next day, he happily accepted oyster mushrooms as well."],
+  [52.14, "This discovery gave us valuable insight into the feeding habits of this rare species"],
+  [57.22, "and showed us that there is still much to learn about the fascinating wildlife living in our rainforest."]
+];
+
+const QUIZ_POOL = [
+  { q: "What is the name of the tortoise featured in this story?", a: "ALFRED" },
+  { q: "Alfred belongs to a rare species known as the ______ Tortoise.", a: "IMPRESSED" },
+  { q: "What type of animal is Alfred?", a: "TORTOISE" },
+  { q: "Which trail was Alfred discovered on?", a: "AWANA" },
+  { q: "In which month was Alfred discovered?", a: "APRIL" },
+  { q: "What type of food did Alfred refuse to eat for several days?", a: "MUSHROOM" },
+  { q: "Through observing Alfred, what aspect of his life did the team learn more about?", a: "DIET" }
+];
+
+/* ============ NAVIGATION ============ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goToStory(){
+  showScreen('screen-story');
+  buildSlideshow();
+}
+
+function restart(){
+  showScreen('screen-home');
+  resetAudio();
+}
+
+/* ============ SLIDESHOW ============ */
+function buildSlideshow(){
+  const wrap = document.getElementById('slideshow');
+  wrap.querySelectorAll('.slide').forEach(s => s.remove());
+  activeSlideIndex = 0;
+  STORY_PHOTOS.forEach((src, i) => {
+    const slide = document.createElement('div');
+    slide.className = 'slide' + (i === 0 ? ' active' : '');
+    slide.innerHTML = `
+      <img src="${src}" alt="Alfred photo ${i+1}"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      <div class="placeholder-photo" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-4 4-2-2-5 5"/></svg>
+        <span>Add ${src.split('/').pop()}</span>
+      </div>`;
+    wrap.appendChild(slide);
+  });
+}
+
+// Slide, subtitle, and seek bar all derive from the same clock (currentTime)
+// instead of separate timers, so pausing freezes everything together and
+// resuming picks up exactly where it left off — nothing can drift apart.
+let activeSlideIndex = -1;
+function syncSlide(currentTime){
+  const slides = document.querySelectorAll('.slide');
+  if(!slides.length) return;
+  const slideDuration = NARRATION_FALLBACK_SECONDS / slides.length;
+  const index = Math.min(Math.floor(currentTime / slideDuration), slides.length - 1);
+  if(index === activeSlideIndex) return;
+  slides[activeSlideIndex]?.classList.remove('active');
+  slides[index]?.classList.add('active');
+  activeSlideIndex = index;
+}
+
+/* ============ AUDIO / NARRATION ============ */
+const audioEl = document.getElementById('narrationAudio');
+const seekBar = document.getElementById('seekBar');
+let isPlaying = false;
+let fallbackInterval = null;
+let fallbackElapsed = 0;
+let audioAvailable = true;
+let seekDragging = false;
+
+// Visitors said the narration was too quiet. <audio> volume caps at 1.0,
+// so we route it through the Web Audio API and apply extra gain on top.
+// AudioContext has to be created after a user gesture, so this is set up
+// lazily on the first Play tap.
+let audioCtx = null;
+let gainNode = null;
+const VOLUME_BOOST = 1.8; // ~+5dB over native max; tweak if it clips
+function ensureAudioBoost(){
+  if(audioCtx) return;
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+    const source = audioCtx.createMediaElementSource(audioEl);
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = VOLUME_BOOST;
+    source.connect(gainNode).connect(audioCtx.destination);
+  }catch(e){
+    // Web Audio unavailable/blocked — fall back to plain <audio> at full volume.
+    audioEl.volume = 1.0;
+  }
+}
+
+audioEl.addEventListener('error', () => { audioAvailable = false; });
+
+function setPlayIcon(playing){
+  document.getElementById('iconPlay').classList.toggle('hidden', playing);
+  document.getElementById('iconPause').classList.toggle('hidden', !playing);
+}
+
+function toggleAudio(){
+  if(!isPlaying){ playAudio(); } else { pauseAudio(); }
+}
+
+function playAudio(){
+  isPlaying = true;
+  setPlayIcon(true);
+  document.getElementById('storyCaption').textContent = "Alfred's story is playing…";
+
+  ensureAudioBoost();
+  if(audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume(); }
+
+  if(audioAvailable){
+    audioEl.play().catch(() => { audioAvailable = false; runFallbackTimer(); });
+  } else {
+    runFallbackTimer();
+  }
+}
+
+function runFallbackTimer(){
+  clearInterval(fallbackInterval);
+  fallbackInterval = setInterval(() => {
+    if(seekDragging) return;
+    fallbackElapsed += 0.2;
+    updateSeekUI(fallbackElapsed, NARRATION_FALLBACK_SECONDS);
+    updateSubtitles(fallbackElapsed);
+    syncSlide(fallbackElapsed);
+    if(fallbackElapsed >= NARRATION_FALLBACK_SECONDS){
+      clearInterval(fallbackInterval);
+      finishStory();
+    }
+  }, 200);
+}
+
+function pauseAudio(){
+  isPlaying = false;
+  setPlayIcon(false);
+  if(audioAvailable) audioEl.pause();
+  clearInterval(fallbackInterval);
+}
+
+function resetAudio(){
+  isPlaying = false;
+  clearInterval(fallbackInterval);
+  activeSlideIndex = -1;
+  fallbackElapsed = 0;
+  if(audioAvailable){ audioEl.pause(); audioEl.currentTime = 0; }
+  updateSeekUI(0, audioAvailable ? (audioEl.duration || NARRATION_FALLBACK_SECONDS) : NARRATION_FALLBACK_SECONDS);
+  syncSlide(0);
+  setPlayIcon(false);
+  document.getElementById('storyCaption').textContent = "Play to begin";
+  document.getElementById('subtitleBox').textContent = '';
+}
+
+function updateSeekUI(current, duration){
+  const pct = duration ? Math.min((current / duration) * 100, 100) : 0;
+  seekBar.value = pct;
+  seekBar.style.setProperty('--seek-pct', pct + '%');
+}
+
+audioEl.addEventListener('timeupdate', () => {
+  if(seekDragging) return;
+  updateSeekUI(audioEl.currentTime, audioEl.duration || NARRATION_FALLBACK_SECONDS);
+  updateSubtitles(audioEl.currentTime);
+  syncSlide(audioEl.currentTime);
+});
+// Catch every real pause/resume/seek on the element itself (not just the
+// ones triggered through our own buttons) so nothing can drift out of sync.
+audioEl.addEventListener('seeked', () => {
+  updateSubtitles(audioEl.currentTime);
+  syncSlide(audioEl.currentTime);
+});
+audioEl.addEventListener('play', () => {
+  updateSubtitles(audioEl.currentTime);
+  syncSlide(audioEl.currentTime);
+});
+audioEl.addEventListener('ended', () => finishStory());
+
+/* ============ SUBTITLES ============ */
+let subtitlesOn = true;
+function updateSubtitles(currentTime){
+  const box = document.getElementById('subtitleBox');
+  if(!subtitlesOn || !SUBTITLE_CUES.length){ box.textContent = ''; return; }
+  let line = '';
+  for(const [t, text] of SUBTITLE_CUES){
+    if(currentTime >= t) line = text; else break;
+  }
+  box.textContent = line;
+}
+function toggleSubtitles(){
+  subtitlesOn = !subtitlesOn;
+  const btn = document.getElementById('ccBtn');
+  btn.classList.toggle('on', subtitlesOn);
+  document.getElementById('subtitleOverlay').classList.toggle('hidden', !subtitlesOn);
+  // resync immediately so turning CC back on shows the correct line right away,
+  // instead of waiting for the next timeupdate tick
+  const t = audioAvailable ? audioEl.currentTime : fallbackElapsed;
+  updateSubtitles(t);
+}
+
+seekBar.addEventListener('input', () => {
+  seekDragging = true;
+  seekBar.style.setProperty('--seek-pct', seekBar.value + '%');
+});
+seekBar.addEventListener('change', () => {
+  const duration = audioAvailable ? (audioEl.duration || NARRATION_FALLBACK_SECONDS) : NARRATION_FALLBACK_SECONDS;
+  const target = (seekBar.value / 100) * duration;
+  if(audioAvailable){ audioEl.currentTime = target; }
+  else { fallbackElapsed = target; }
+  seekDragging = false;
+  updateSubtitles(target);
+  syncSlide(target);
+});
+
+function finishStory(){
+  clearInterval(fallbackInterval);
+  document.getElementById('storyCaption').textContent = "That's Alfred's story.";
+  setTimeout(() => { showScreen('screen-quiz'); buildQuiz(); }, 900);
+}
+
+/* ============ WORD SEARCH QUIZ ============ */
+let currentAnswer = '';
+let gridSize = 10;
+let selecting = false;
+let firstCell = null;
+
+function buildQuiz(){
+  const pick = QUIZ_POOL[Math.floor(Math.random() * QUIZ_POOL.length)];
+  currentAnswer = pick.a.toUpperCase();
+  document.getElementById('quizQuestion').textContent = pick.q;
+  document.getElementById('hintText').classList.add('hidden');
+  document.getElementById('hintBtn').textContent = 'Hint';
+
+  gridSize = 10;
+  const grid = Array.from({length: gridSize}, () => Array(gridSize).fill(null));
+
+  const directions = [
+    [0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]
+  ];
+  let placed = false;
+  let attempts = 0;
+  while(!placed && attempts < 200){
+    attempts++;
+    const [dr, dc] = directions[Math.floor(Math.random() * directions.length)];
+    const row = Math.floor(Math.random() * gridSize);
+    const col = Math.floor(Math.random() * gridSize);
+    const endRow = row + dr * (currentAnswer.length - 1);
+    const endCol = col + dc * (currentAnswer.length - 1);
+    if(endRow < 0 || endRow >= gridSize || endCol < 0 || endCol >= gridSize) continue;
+
+    let fits = true;
+    for(let i = 0; i < currentAnswer.length; i++){
+      const r = row + dr * i, c = col + dc * i;
+      if(grid[r][c] !== null){ fits = false; break; }
+    }
+    if(!fits) continue;
+
+    for(let i = 0; i < currentAnswer.length; i++){
+      const r = row + dr * i, c = col + dc * i;
+      grid[r][c] = { letter: currentAnswer[i], isAnswer: true, r, c };
+    }
+    placed = true;
+  }
+
+  // filler letters biased toward consonants to reduce accidental real words
+  const filler = 'BCDFGHJKLMNPQRSTVWXYZBCDFGHJKLMNPQRSTVWXYZAEIOU';
+  for(let r = 0; r < gridSize; r++){
+    for(let c = 0; c < gridSize; c++){
+      if(!grid[r][c]){
+        grid[r][c] = { letter: filler[Math.floor(Math.random() * filler.length)], isAnswer: false, r, c };
+      }
+    }
+  }
+
+  renderGrid(grid);
+}
+
+function renderGrid(grid){
+  const el = document.getElementById('wsGrid');
+  el.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+  el.innerHTML = '';
+  selecting = false; firstCell = null;
+
+  grid.flat().forEach(cell => {
+    const div = document.createElement('div');
+    div.className = 'ws-cell';
+    div.textContent = cell.letter;
+    div.dataset.r = cell.r;
+    div.dataset.c = cell.c;
+    div.dataset.answer = cell.isAnswer ? '1' : '0';
+    div.addEventListener('click', () => handleCellTap(div, grid));
+    el.appendChild(div);
+  });
+}
+
+function handleCellTap(div, grid){
+  if(!firstCell){
+    firstCell = div;
+    div.classList.add('selecting');
+    return;
+  }
+  const r1 = +firstCell.dataset.r, c1 = +firstCell.dataset.c;
+  const r2 = +div.dataset.r, c2 = +div.dataset.c;
+  const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
+  const len = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1)) + 1;
+
+  if(len === currentAnswer.length){
+    let letters = '';
+    let cells = [];
+    let valid = true;
+    for(let i = 0; i < len; i++){
+      const r = r1 + dr * i, c = c1 + dc * i;
+      if(r < 0 || r >= gridSize || c < 0 || c >= gridSize){ valid = false; break; }
+      const cellEl = document.querySelector(`.ws-cell[data-r="${r}"][data-c="${c}"]`);
+      if(!cellEl){ valid = false; break; }
+      letters += cellEl.textContent;
+      cells.push(cellEl);
+    }
+    if(valid && (letters === currentAnswer || letters === currentAnswer.split('').reverse().join(''))){
+      cells.forEach(c => { c.classList.add('correct'); c.classList.remove('selecting'); });
+      setTimeout(() => showScreen('screen-result'), 700);
+      firstCell.classList.remove('selecting');
+      firstCell = null;
+      return;
+    }
+  }
+  firstCell.classList.remove('selecting');
+  firstCell = null;
+}
+
+function toggleHint(){
+  const hintText = document.getElementById('hintText');
+  hintText.textContent = 'Answer: ' + currentAnswer;
+  hintText.classList.remove('hidden');
+}
+</script>
+</body>
+</html>
